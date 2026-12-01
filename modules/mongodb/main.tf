@@ -76,6 +76,10 @@ resource "kubernetes_deployment_v1" "mongodb" {
   spec {
     replicas = 1
 
+    strategy {
+      type = "Recreate"
+    }
+
     selector {
       match_labels = {
         app = "mongodb"
@@ -111,6 +115,7 @@ resource "kubernetes_deployment_v1" "mongodb" {
             allow_privilege_escalation = false
             run_as_non_root            = true
             run_as_user                = 1000
+            read_only_root_filesystem  = true
 
             capabilities {
               drop = ["ALL"]
@@ -130,6 +135,10 @@ resource "kubernetes_deployment_v1" "mongodb" {
                 "db.adminCommand('ping')"
               ]
             }
+
+            period_seconds    = 10
+            timeout_seconds   = 5
+            failure_threshold = 3
           }
 
           readiness_probe {
@@ -147,6 +156,11 @@ resource "kubernetes_deployment_v1" "mongodb" {
             timeout_seconds       = 5
             success_threshold     = 1
             failure_threshold     = 3
+          }
+
+          volume_mount {
+            name       = "mongodb-tmp"
+            mount_path = "/tmp"
           }
 
           volume_mount {
@@ -171,6 +185,12 @@ resource "kubernetes_deployment_v1" "mongodb" {
               memory = "2Gi"
             }
           }
+        }
+
+        volume {
+          name = "mongodb-tmp"
+
+          empty_dir {}
         }
 
         volume {

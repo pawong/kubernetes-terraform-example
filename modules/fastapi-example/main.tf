@@ -50,7 +50,7 @@ resource "kubernetes_deployment_v1" "fastapi_deployment" {
         container {
           image             = docker_image.fastapi_example_image.name
           name              = "${var.module_name}-container"
-          image_pull_policy = "IfNotPresent"
+          image_pull_policy = "Always"
 
           security_context {
             run_as_non_root = true
@@ -67,7 +67,7 @@ resource "kubernetes_deployment_v1" "fastapi_deployment" {
           resources {
             limits = {
               memory = "256Mi" # This addresses CKV_K8S_13
-              cpu    = "250m"
+              cpu    = "1000m"
             }
             requests = {
               memory = "128Mi" # This addresses CKV_K8S_12
@@ -116,7 +116,7 @@ resource "kubernetes_horizontal_pod_autoscaler_v2" "fastapi_hpa" {
 
   spec {
     min_replicas = 1
-    max_replicas = 2
+    max_replicas = 4
 
     # Target the deployment created above
     scale_target_ref {

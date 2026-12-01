@@ -19,7 +19,14 @@ This is the documentation, <https://microk8s.io/docs/registry-images>.
 TL;DR
 
 ```bash
-% docker build -t library/fastapi-example-image:latest --platform linux/amd64,linux/arm64 --build-arg GIT_HASH=$(git rev-parse --short HEAD) . # check your deployment platform
+% % docker buildx build \
+  -t 192.168.10.52:32000/library/fastapi-example-image:latest \
+  --platform linux/amd64,linux/arm64 \
+  --build-arg GIT_HASH=$(git rev-parse --short HEAD) \
+  --push \
+  . # check your deployment platform
+
+### The following is not needed any more, it will pull from the leto registry
 % docker save library/fastapi-example-image:latest > fastapi-example-image.tar
 % scp fastapi-example-image.tar {username@hostname}:
 # on host

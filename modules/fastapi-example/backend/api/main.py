@@ -68,14 +68,23 @@ def read_item(item_id: int, q: Union[str, None] = None):
 @api.get("/google")
 async def google(request: Request):
 
+    wait_start = time.perf_counter()
+
     async with request.app.state.request_semaphore:
+        semaphore_wait = time.perf_counter() - wait_start
+
+        google_start = time.perf_counter()
 
         async with request.app.state.http.get("https://www.google.com") as response:
+            body = (await response.text())[:500]
+            google_time = time.perf_counter() - google_start
 
             return {
                 "status_code": response.status,
                 "url": str(response.url),
-                "response": (await response.text())[:500],
+                "response": body,
+                "semaphore_wait_ms": round(semaphore_wait * 1000, 2),
+                "google_time_ms": round(google_time * 1000, 2),
             }
 
 
