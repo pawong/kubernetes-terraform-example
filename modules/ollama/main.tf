@@ -33,6 +33,8 @@ resource "kubernetes_deployment_v1" "ollama_deployment" {
         }
       }
       spec {
+        termination_grace_period_seconds = 60
+
         security_context {
           run_as_non_root = true
           run_as_user     = 1000
@@ -46,10 +48,9 @@ resource "kubernetes_deployment_v1" "ollama_deployment" {
           name              = "${var.module_name}-app"
           image_pull_policy = "IfNotPresent"
 
+
           security_context {
             allow_privilege_escalation = false
-            run_as_non_root            = true
-            run_as_user                = 1000
             read_only_root_filesystem  = true
 
             capabilities {
@@ -66,7 +67,7 @@ resource "kubernetes_deployment_v1" "ollama_deployment" {
           # No CPU limit on purpose: CFS throttling makes token generation slow and jerky.
           resources {
             requests = {
-              memory = "3Gi"
+              memory = "4Gi"
               cpu    = "2"
             }
             limits = {

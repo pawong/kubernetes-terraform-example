@@ -37,6 +37,7 @@ resource "kubernetes_persistent_volume_v1" "mongodb" {
     persistent_volume_source {
       host_path {
         path = "/shares/data/mongodb"
+        type = "DirectoryOrCreate"
       }
     }
   }
@@ -94,6 +95,8 @@ resource "kubernetes_deployment_v1" "mongodb" {
       }
 
       spec {
+        termination_grace_period_seconds = 60
+
         security_context {
           run_as_non_root = true
           run_as_user     = 1000
@@ -113,8 +116,6 @@ resource "kubernetes_deployment_v1" "mongodb" {
 
           security_context {
             allow_privilege_escalation = false
-            run_as_non_root            = true
-            run_as_user                = 1000
             read_only_root_filesystem  = true
 
             capabilities {
