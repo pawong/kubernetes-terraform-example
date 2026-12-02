@@ -65,11 +65,11 @@ resource "kubernetes_persistent_volume_claim_v1" "mongodb" {
 
 resource "kubernetes_deployment_v1" "mongodb" {
   metadata {
-    name      = "mongodb"
+    name      = "${var.module_name}-deployment"
     namespace = kubernetes_namespace_v1.mongodb.metadata[0].name
 
     labels = {
-      app = "mongodb"
+      app = "${var.module_name}-app"
     }
   }
 
@@ -82,14 +82,14 @@ resource "kubernetes_deployment_v1" "mongodb" {
 
     selector {
       match_labels = {
-        app = "mongodb"
+        app = "${var.module_name}-app"
       }
     }
 
     template {
       metadata {
         labels = {
-          app = "mongodb"
+          app = "${var.module_name}-app"
         }
       }
 
@@ -102,10 +102,10 @@ resource "kubernetes_deployment_v1" "mongodb" {
         }
 
         container {
-          name  = "mongodb"
-          image = "mongo:latest"
-
-          command = ["/bin/bash", "-c"]
+          image             = "mongo:9.0.8"
+          name              = "${var.module_name}-app"
+          image_pull_policy = "IfNotPresent"
+          command           = ["/bin/bash", "-c"]
 
           args = [
             "export MONGO_INITDB_ROOT_USERNAME=\"$(cat /run/secrets/mongodb/username)\"; export MONGO_INITDB_ROOT_PASSWORD=\"$(cat /run/secrets/mongodb/password)\"; exec docker-entrypoint.sh mongod"
@@ -136,9 +136,10 @@ resource "kubernetes_deployment_v1" "mongodb" {
               ]
             }
 
-            period_seconds    = 10
-            timeout_seconds   = 5
-            failure_threshold = 3
+            initial_delay_seconds = 30
+            period_seconds        = 20
+            timeout_seconds       = 10
+            failure_threshold     = 5
           }
 
           readiness_probe {
@@ -225,21 +226,22 @@ resource "kubernetes_deployment_v1" "mongodb" {
   }
 }
 
-resource "kubernetes_service_v1" "mongodb" {
+resource "kubernetes_service_v1" "mongodb_service" {
   metadata {
-    name      = "mongodb"
+    name      = "${var.module_name}-service"
     namespace = kubernetes_namespace_v1.mongodb.metadata[0].name
   }
 
   spec {
     selector = {
-      app = "mongodb"
+      app = "${var.module_name}-app"
     }
 
     port {
-      name        = "mongodb"
+      name        = var.module_name
       port        = 27017
       target_port = 27017
+      protocol    = "TCP"
       node_port   = 32017
     }
 

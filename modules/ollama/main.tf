@@ -33,6 +33,13 @@ resource "kubernetes_deployment_v1" "ollama_deployment" {
         }
       }
       spec {
+        security_context {
+          run_as_non_root = true
+          run_as_user     = 1000
+          run_as_group    = 3000
+          fs_group        = 3000
+        }
+
         container {
           # Consider pinning a specific version instead of "latest" so upgrades are deliberate
           image             = "ollama/ollama:0.40.15"
@@ -40,10 +47,12 @@ resource "kubernetes_deployment_v1" "ollama_deployment" {
           image_pull_policy = "IfNotPresent"
 
           security_context {
-            read_only_root_filesystem = true
+            allow_privilege_escalation = false
+            run_as_non_root            = true
+            run_as_user                = 1000
+            read_only_root_filesystem  = true
+
             capabilities {
-              # drop = ["NET_RAW"]
-              # Alternatively, dropping "ALL" is a security best practice:
               drop = ["ALL"]
             }
           }
@@ -57,11 +66,11 @@ resource "kubernetes_deployment_v1" "ollama_deployment" {
           # No CPU limit on purpose: CFS throttling makes token generation slow and jerky.
           resources {
             requests = {
-              memory = "12Gi"
+              memory = "3Gi"
               cpu    = "2"
             }
             limits = {
-              memory = "24Gi",
+              memory = "12Gi",
               cpu    = "8"
             }
           }
@@ -78,7 +87,7 @@ resource "kubernetes_deployment_v1" "ollama_deployment" {
 
           env {
             name  = "OLLAMA_CONTEXT_LENGTH"
-            value = "65536" # Copilot prompts are large; the default context truncates them
+            value = "16384" # Copilot prompts are large; the default context truncates them
           }
 
           env {
@@ -107,9 +116,10 @@ resource "kubernetes_deployment_v1" "ollama_deployment" {
               path = "/"
               port = "http" # Refers to the name "http" defined in the port block
             }
-            initial_delay_seconds = 5
+            initial_delay_seconds = 10
             period_seconds        = 10
             timeout_seconds       = 5
+            success_threshold     = 1
             failure_threshold     = 3
           }
 
@@ -127,22 +137,9 @@ resource "kubernetes_deployment_v1" "ollama_deployment" {
             failure_threshold     = 5
           }
 
-          # Pull models once the server is up. Already-downloaded models are skipped quickly,
-          # and a failed pull won't kill the container.
-          lifecycle {
-            post_start {
-              exec {
-                command = [
-                  "/bin/sh", "-c",
-                  "until ollama list >/dev/null 2>&1; do sleep 2; done; for m in ${join(" ", var.ollama_models)}; do ollama pull $m || true; done"
-                ]
-              }
-            }
-          }
-
           volume_mount {
             name       = "${var.module_name}-pv"
-            mount_path = "/root/.ollama" # Downloaded models are stored here
+            mount_path = "/home/ubuntu/.ollama" # Downloaded models are stored here
           }
         }
 
