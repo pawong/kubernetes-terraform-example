@@ -71,8 +71,8 @@ resource "kubernetes_deployment_v1" "ollama_deployment" {
               cpu    = "2"
             }
             limits = {
-              memory = "12Gi",
-              cpu    = "8"
+              memory = "20Gi",
+              cpu    = "10"
             }
           }
 
