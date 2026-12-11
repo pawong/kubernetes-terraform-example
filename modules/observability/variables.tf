@@ -2,6 +2,13 @@
 # Observability
 #---------------------------------------------------------------------------------------------------
 
+variable "module_name" {
+  sensitive   = false
+  type        = string
+  description = "Kubernetes Module Name"
+  default     = "observability"
+}
+
 variable "domain" {
   sensitive   = false
   type        = string

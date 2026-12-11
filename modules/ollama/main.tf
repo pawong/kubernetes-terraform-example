@@ -88,7 +88,7 @@ resource "kubernetes_deployment_v1" "ollama_deployment" {
 
           env {
             name  = "OLLAMA_CONTEXT_LENGTH"
-            value = "16384" # Copilot prompts are large; the default context truncates them
+            value = "65,536" # Copilot prompts are large; the default context truncates them
           }
 
           env {
