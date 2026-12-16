@@ -6,9 +6,9 @@ import asyncio
 from contextlib import asynccontextmanager
 from typing import Union
 
-import aiohttp
+import aiohttp  # type: ignore[import-not-found]
 
-from fastapi import FastAPI, APIRouter, Request
+from fastapi import FastAPI, APIRouter, Request  # type: ignore[import-not-found]
 
 from api import eight_ball
 

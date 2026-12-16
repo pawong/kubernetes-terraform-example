@@ -4,6 +4,10 @@ resource "kubernetes_namespace_v1" "ollama" {
   }
 }
 
+locals {
+  envs = { for tuple in regexall("(.*)=(.*)", file("${path.module}/.env")) : tuple[0] => tuple[1] }
+}
+
 resource "kubernetes_deployment_v1" "ollama_deployment" {
   metadata {
     name      = "${var.module_name}-deployment"
@@ -76,39 +80,12 @@ resource "kubernetes_deployment_v1" "ollama_deployment" {
             }
           }
 
-          env {
-            name  = "OLLAMA_HOST"
-            value = "0.0.0.0:11434"
-          }
-
-          env {
-            name  = "OLLAMA_KEEP_ALIVE"
-            value = "-1" # Keep loaded models in memory between requests
-          }
-
-          env {
-            name  = "OLLAMA_CONTEXT_LENGTH"
-            value = "65,536" # Copilot prompts are large; the default context truncates them
-          }
-
-          env {
-            name  = "OLLAMA_NUM_PARALLEL"
-            value = "1" # Each parallel slot allocates its own context memory
-          }
-
-          env {
-            name  = "OLLAMA_MAX_LOADED_MODELS"
-            value = "1" # Switching models unloads the previous one instead of stacking them in RAM
-          }
-
-          env {
-            name  = "OLLAMA_FLASH_ATTENTION"
-            value = "1"
-          }
-
-          env {
-            name  = "OLLAMA_KV_CACHE_TYPE"
-            value = "q8_0" # requires flash attention
+          dynamic "env" {
+            for_each = local.envs
+            content {
+              name  = env.key
+              value = env.value
+            }
           }
 
           # Readiness Probe
